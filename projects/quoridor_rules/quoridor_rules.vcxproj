@@ -14,7 +14,7 @@
     <VCProjectVersion>18.0</VCProjectVersion>
     <ProjectGuid>{E12BF808-750A-479C-AAA0-6D4718024B5F}</ProjectGuid>
     <Keyword>Win32Proj</Keyword>
-    <RootNamespace>quoridor_core</RootNamespace>
+    <RootNamespace>quoridor_rules</RootNamespace>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
@@ -76,8 +76,6 @@
     <ClCompile Include="..\..\src\rules\move_rules.cpp" />
     <ClCompile Include="..\..\src\rules\path_finder.cpp" />
     <ClCompile Include="..\..\src\rules\game_state.cpp" />
-    <ClCompile Include="..\..\src\ai\greedy_player.cpp" />
-    <ClCompile Include="..\..\src\app\referee_session.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\rules\board_layout.h" />
@@ -89,10 +87,6 @@
     <ClInclude Include="..\..\include\rules\move_rules.h" />
     <ClInclude Include="..\..\include\rules\path_finder.h" />
     <ClInclude Include="..\..\include\rules\game_state.h" />
-    <ClInclude Include="..\..\include\ai\search_limits.h" />
-    <ClInclude Include="..\..\include\ai\player.h" />
-    <ClInclude Include="..\..\include\ai\greedy_player.h" />
-    <ClInclude Include="..\..\include\app\referee_session.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

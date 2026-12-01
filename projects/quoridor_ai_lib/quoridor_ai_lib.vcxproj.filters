@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{02DD2EEF-EE22-4D2F-8B9B-D75FB7B8D273}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\ai">
+      <UniqueIdentifier>{9A7344AD-523E-463E-AFD7-27390C97C557}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\app">
+      <UniqueIdentifier>{E385A068-FC83-410E-960B-9917CBDC6293}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{CF35AE32-5D69-4BB4-BABC-F8810F8C33FF}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ai">
+      <UniqueIdentifier>{3F420EDE-E04E-4C37-BCDC-0D914807EE55}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\app">
+      <UniqueIdentifier>{123887DD-39AF-4CA8-8A95-6838764B694F}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\src\ai\greedy_player.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\app\referee_session.cpp">
+      <Filter>src\app</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\include\ai\search_limits.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\player.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\greedy_player.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\app\referee_session.h">
+      <Filter>include\app</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

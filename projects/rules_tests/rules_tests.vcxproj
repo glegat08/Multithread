@@ -85,7 +85,7 @@
     <ClInclude Include="..\..\tests\naive_move_generator.h" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\quoridor_core\quoridor_core.vcxproj">
+    <ProjectReference Include="..\quoridor_rules\quoridor_rules.vcxproj">
       <Project>{E12BF808-750A-479C-AAA0-6D4718024B5F}</Project>
     </ProjectReference>
   </ItemGroup>

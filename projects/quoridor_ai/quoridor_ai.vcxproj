@@ -58,8 +58,8 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /y /d "$(TargetPath)" "$(ProjectDir)..\..\external\quoridor_game"</Command>
-      <Message>copy the ai next to the referee</Message>
+      <Command>xcopy /y /d /e /i "$(ProjectDir)..\..\external\quoridor_game" "$(OutDir)."</Command>
+      <Message>copy the referee next to the ai</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -81,15 +81,18 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
     <PostBuildEvent>
-      <Command>xcopy /y /d "$(TargetPath)" "$(ProjectDir)..\..\external\quoridor_game"</Command>
-      <Message>copy the ai next to the referee</Message>
+      <Command>xcopy /y /d /e /i "$(ProjectDir)..\..\external\quoridor_game" "$(OutDir)."</Command>
+      <Message>copy the referee next to the ai</Message>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\quoridor_core\quoridor_core.vcxproj">
+    <ProjectReference Include="..\quoridor_ai_lib\quoridor_ai_lib.vcxproj">
+      <Project>{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\quoridor_rules\quoridor_rules.vcxproj">
       <Project>{E12BF808-750A-479C-AAA0-6D4718024B5F}</Project>
     </ProjectReference>
   </ItemGroup>
