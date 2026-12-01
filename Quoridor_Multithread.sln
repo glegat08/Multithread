@@ -1,0 +1,43 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.10.12224.181 stable
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_ai", "projects\quoridor_ai\quoridor_ai.vcxproj", "{573F3124-E5BB-43E1-B231-3A651B852F6F}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_core", "projects\quoridor_core\quoridor_core.vcxproj", "{E12BF808-750A-479C-AAA0-6D4718024B5F}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "rules_tests", "projects\rules_tests\rules_tests.vcxproj", "{01F56011-3355-4BA6-B6D3-5A2BCF77A172}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "session_tests", "projects\session_tests\session_tests.vcxproj", "{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{573F3124-E5BB-43E1-B231-3A651B852F6F}.Debug|x64.ActiveCfg = Debug|x64
+		{573F3124-E5BB-43E1-B231-3A651B852F6F}.Debug|x64.Build.0 = Debug|x64
+		{573F3124-E5BB-43E1-B231-3A651B852F6F}.Release|x64.ActiveCfg = Release|x64
+		{573F3124-E5BB-43E1-B231-3A651B852F6F}.Release|x64.Build.0 = Release|x64
+		{E12BF808-750A-479C-AAA0-6D4718024B5F}.Debug|x64.ActiveCfg = Debug|x64
+		{E12BF808-750A-479C-AAA0-6D4718024B5F}.Debug|x64.Build.0 = Debug|x64
+		{E12BF808-750A-479C-AAA0-6D4718024B5F}.Release|x64.ActiveCfg = Release|x64
+		{E12BF808-750A-479C-AAA0-6D4718024B5F}.Release|x64.Build.0 = Release|x64
+		{01F56011-3355-4BA6-B6D3-5A2BCF77A172}.Debug|x64.ActiveCfg = Debug|x64
+		{01F56011-3355-4BA6-B6D3-5A2BCF77A172}.Debug|x64.Build.0 = Debug|x64
+		{01F56011-3355-4BA6-B6D3-5A2BCF77A172}.Release|x64.ActiveCfg = Release|x64
+		{01F56011-3355-4BA6-B6D3-5A2BCF77A172}.Release|x64.Build.0 = Release|x64
+		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Debug|x64.ActiveCfg = Debug|x64
+		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Debug|x64.Build.0 = Debug|x64
+		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Release|x64.ActiveCfg = Release|x64
+		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {50D27421-C1A3-462C-8F76-DFB494122CA3}
+	EndGlobalSection
+EndGlobal

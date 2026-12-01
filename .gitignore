@@ -52,3 +52,7 @@ compile_commands.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# referee (provided by the school)
+!external/quoridor_game/Quoridor_Player.exe
+!external/quoridor_game/sfml-*.dll
