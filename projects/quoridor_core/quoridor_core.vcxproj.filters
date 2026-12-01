@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="include">
+      <UniqueIdentifier>{72F4565C-5867-4729-B70B-55DBD4F5916F}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\ai">
+      <UniqueIdentifier>{2EE3D877-1760-4EA7-B060-07F9262B4823}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\app">
+      <UniqueIdentifier>{E9253B39-8379-4DAF-91F4-E8DBC961355E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="include\rules">
+      <UniqueIdentifier>{AB8B47C2-CCC4-4FE1-8160-178AE7BA899C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{4CA48643-F6C3-4C19-9206-249E4CD0FE8E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\ai">
+      <UniqueIdentifier>{ED2E8035-8631-46A7-8719-51C6851E40EA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\app">
+      <UniqueIdentifier>{9CFBFED7-A05A-44C6-8C17-8D0F6D9B8994}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src\rules">
+      <UniqueIdentifier>{8B59734E-83B0-4B26-81CB-618A7C9A245E}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\src\rules\board_layout.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\bits.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\step_tables.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\zobrist_table.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\move_codec.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\move_rules.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\path_finder.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\rules\game_state.cpp">
+      <Filter>src\rules</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ai\greedy_player.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\app\referee_session.cpp">
+      <Filter>src\app</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\include\rules\board_layout.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\board_state.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\bits.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\step_tables.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\zobrist_table.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\move_codec.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\move_rules.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\path_finder.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\rules\game_state.h">
+      <Filter>include\rules</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\search_limits.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\player.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\greedy_player.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\app\referee_session.h">
+      <Filter>include\app</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>
