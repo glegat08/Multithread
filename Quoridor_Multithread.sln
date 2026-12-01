@@ -5,11 +5,13 @@ VisualStudioVersion = 18.10.12224.181 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_ai", "projects\quoridor_ai\quoridor_ai.vcxproj", "{573F3124-E5BB-43E1-B231-3A651B852F6F}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_core", "projects\quoridor_core\quoridor_core.vcxproj", "{E12BF808-750A-479C-AAA0-6D4718024B5F}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_rules", "projects\quoridor_rules\quoridor_rules.vcxproj", "{E12BF808-750A-479C-AAA0-6D4718024B5F}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "rules_tests", "projects\rules_tests\rules_tests.vcxproj", "{01F56011-3355-4BA6-B6D3-5A2BCF77A172}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "session_tests", "projects\session_tests\session_tests.vcxproj", "{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "quoridor_ai_lib", "projects\quoridor_ai_lib\quoridor_ai_lib.vcxproj", "{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -33,6 +35,10 @@ Global
 		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Debug|x64.Build.0 = Debug|x64
 		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Release|x64.ActiveCfg = Release|x64
 		{67C8EA9C-07A2-4E5E-B0D8-A0A8CE7642C9}.Release|x64.Build.0 = Release|x64
+		{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}.Debug|x64.ActiveCfg = Debug|x64
+		{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}.Debug|x64.Build.0 = Debug|x64
+		{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}.Release|x64.ActiveCfg = Release|x64
+		{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

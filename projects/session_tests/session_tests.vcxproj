@@ -81,7 +81,10 @@
     <ClCompile Include="..\..\tests\session_tests.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\quoridor_core\quoridor_core.vcxproj">
+    <ProjectReference Include="..\quoridor_ai_lib\quoridor_ai_lib.vcxproj">
+      <Project>{B67EA1AB-ABE9-4CC2-AD0F-CBEC066F4D10}</Project>
+    </ProjectReference>
+    <ProjectReference Include="..\quoridor_rules\quoridor_rules.vcxproj">
       <Project>{E12BF808-750A-479C-AAA0-6D4718024B5F}</Project>
     </ProjectReference>
   </ItemGroup>
