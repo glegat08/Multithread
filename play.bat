@@ -1,7 +1,7 @@
 @echo off
 
 set CONFIGURATION=Release
-set CORES=4
+set THREADS=8
 set BUDGET=1000
 set SMT=0
 set AUTO_KILL=1
@@ -18,7 +18,7 @@ if not exist quoridor_ai.exe (
 )
 
 ".\Quoridor_Player.exe" ^
-	--cores %CORES% ^
+	--threads %THREADS% ^
 	--budget %BUDGET% ^
 	--smt %SMT% ^
 	--autoKill %AUTO_KILL% ^
