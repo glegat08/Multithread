@@ -13,4 +13,5 @@ struct board_state
 	std::array<uint8_t, PLAYER_COUNT> pawns{};
 	std::array<uint8_t, PLAYER_COUNT> walls_left{};
 	uint8_t current_player = 0;
+	uint8_t move_count = 0; // for both players
 };
