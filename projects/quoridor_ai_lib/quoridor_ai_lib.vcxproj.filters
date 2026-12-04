@@ -47,5 +47,8 @@
     <ClInclude Include="..\..\include\app\referee_session.h">
       <Filter>include\app</Filter>
     </ClInclude>
+    <ClInclude Include="mcts.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>

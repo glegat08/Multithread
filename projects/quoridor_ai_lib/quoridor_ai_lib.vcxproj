@@ -80,6 +80,7 @@
     <ClInclude Include="..\..\include\ai\greedy_player.h" />
     <ClInclude Include="..\..\include\ai\mcts_player.h" />
     <ClInclude Include="..\..\include\app\referee_session.h" />
+    <ClInclude Include="mcts.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\quoridor_rules\quoridor_rules.vcxproj">
