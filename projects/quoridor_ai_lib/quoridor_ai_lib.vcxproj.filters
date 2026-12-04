@@ -24,6 +24,9 @@
     <ClCompile Include="..\..\src\ai\greedy_player.cpp">
       <Filter>src\ai</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\ai\mcts_player.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\app\referee_session.cpp">
       <Filter>src\app</Filter>
     </ClCompile>
@@ -36,6 +39,9 @@
       <Filter>include\ai</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\ai\greedy_player.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_player.h">
       <Filter>include\ai</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\app\referee_session.h">

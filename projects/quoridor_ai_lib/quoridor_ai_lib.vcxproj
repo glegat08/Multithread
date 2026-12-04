@@ -71,12 +71,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\ai\greedy_player.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_player.cpp" />
     <ClCompile Include="..\..\src\app\referee_session.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\ai\search_limits.h" />
     <ClInclude Include="..\..\include\ai\player.h" />
     <ClInclude Include="..\..\include\ai\greedy_player.h" />
+    <ClInclude Include="..\..\include\ai\mcts_player.h" />
     <ClInclude Include="..\..\include\app\referee_session.h" />
   </ItemGroup>
   <ItemGroup>
