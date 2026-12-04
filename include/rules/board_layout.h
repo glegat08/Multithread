@@ -8,6 +8,7 @@ constexpr int WALL_GRID_SIZE = BOARD_SIZE - 1;
 constexpr int WALL_SLOT_COUNT = WALL_GRID_SIZE * WALL_GRID_SIZE;
 constexpr int WALLS_PER_PLAYER = 10;
 constexpr int PLAYER_COUNT = 2;
+constexpr int MAX_MOVE_COUNT = 100; // for both players
 constexpr uint8_t NO_CELL = 255;
 
 // cells: index y * 9 + x

@@ -45,6 +45,7 @@
   <PropertyGroup Label="UserMacros" />
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
+      <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
@@ -56,6 +57,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
+      <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <WarningLevel>Level3</WarningLevel>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
@@ -69,14 +71,15 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\ai\greedy_player.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_player.cpp" />
     <ClCompile Include="..\..\src\app\referee_session.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\include\ai\search_limits.h" />
     <ClInclude Include="..\..\include\ai\player.h" />
     <ClInclude Include="..\..\include\ai\greedy_player.h" />
+    <ClInclude Include="..\..\include\ai\mcts_player.h" />
     <ClInclude Include="..\..\include\app\referee_session.h" />
-    <ClInclude Include="mcts.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\quoridor_rules\quoridor_rules.vcxproj">
