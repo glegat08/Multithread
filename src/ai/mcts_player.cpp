@@ -1,8 +1,10 @@
 #include "ai/mcts_player.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <iostream>
 #include <limits>
@@ -20,6 +22,97 @@ namespace
 	uint32_t random_below(std::mt19937& rng, uint32_t n)
 	{
 		return static_cast<uint32_t>((static_cast<uint64_t>(rng()) * n) >> 32);
+	}
+
+	struct coordinate_tables
+	{
+		coordinate_tables()
+		{
+			x.fill(-1);
+			y.fill(-1);
+			fill('P', 9);
+			fill('H', 8);
+			fill('V', 8);
+		}
+
+		void fill(char type, int size)
+		{
+			for (int cy = 0; cy < size; ++cy)
+			{
+				for (int cx = 0; cx < size; ++cx)
+				{
+					move_id move = 0;
+					if (move_codec::try_parse(type, cx, cy, move))
+					{
+						x[move] = static_cast<int8_t>(cx);
+						y[move] = static_cast<int8_t>(cy);
+					}
+				}
+			}
+		}
+
+		std::array<int8_t, MOVE_ID_COUNT> x{};
+		std::array<int8_t, MOVE_ID_COUNT> y{};
+	};
+
+	const coordinate_tables& tables()
+	{
+		static const coordinate_tables instance;
+		return instance;
+	}
+
+	void filter_walls(const game_state& state, move_list& moves, int radius)
+	{
+		if (radius >= 9)
+			return;
+
+		const coordinate_tables& coordinates = tables();
+		const int opponent = 1 - state.get_current_player();
+		const int pawn_cell = state.get_board().pawns[opponent];
+		const int pawn_x = coordinates.x[pawn_cell];
+		const int pawn_y = coordinates.y[pawn_cell];
+
+		int kept = 0;
+		for (int i = 0; i < moves.count; ++i)
+		{
+			const move_id move = moves.moves[i];
+			bool keep = move_codec::is_pawn(move);
+			if (!keep)
+			{
+				const int dx = std::abs(2 * coordinates.x[move] + 1 - 2 * pawn_x);
+				const int dy = std::abs(2 * coordinates.y[move] + 1 - 2 * pawn_y);
+				keep = dx <= 2 * radius && dy <= 2 * radius;
+			}
+			if (keep)
+				moves.moves[kept++] = move;
+		}
+		moves.count = kept;
+	}
+
+	void filter_pawn_moves(const game_state& state, move_list& moves)
+	{
+		const int player = state.get_current_player();
+		std::array<int, MAX_LEGAL_MOVES> distances{};
+		int best = std::numeric_limits<int>::max();
+
+		for (int i = 0; i < moves.count; ++i)
+		{
+			if (!move_codec::is_pawn(moves.moves[i]))
+				continue;
+
+			game_state next = state;
+			next.play(moves.moves[i]);
+			distances[i] = next.distance_to_goal(player);
+			best = std::min(best, distances[i]);
+		}
+
+		int kept = 0;
+		for (int i = 0; i < moves.count; ++i)
+		{
+			if (!move_codec::is_pawn(moves.moves[i]) || distances[i] == best)
+				moves.moves[kept++] = moves.moves[i];
+		}
+		moves.count = kept;
 	}
 
 	struct node
@@ -52,7 +145,12 @@ namespace
 		{
 			m_root->terminal = root_state.is_terminal();
 			if (!m_root->terminal)
+			{
 				root_state.generate_legal_moves(m_root->untried);
+				filter_walls(root_state, m_root->untried, m_config.wall_radius);
+				if (m_config.forward_pawn_moves_only)
+					filter_pawn_moves(root_state, m_root->untried);
+			}
 		}
 
 		move_id run(int budget_milliseconds, uint64_t seed)
@@ -147,7 +245,12 @@ namespace
 			auto child = std::make_unique<node>(move, mover);
 			child->terminal = state.is_terminal();
 			if (!child->terminal)
+			{
 				state.generate_legal_moves(child->untried);
+				filter_walls(state, child->untried, m_config.wall_radius);
+				if (m_config.forward_pawn_moves_only)
+					filter_pawn_moves(state, child->untried);
+			}
 
 			node* raw = child.get();
 			parent.children.push_back(std::move(child));
@@ -185,7 +288,8 @@ namespace
 			for (int depth = 0; depth < m_config.max_playout_depth && !state.is_terminal(); ++depth)
 			{
 				state.generate_legal_moves(moves);
-				state.play(moves.moves[random_below(rng, static_cast<uint32_t>(moves.count))]);
+				filter_walls(state, moves, m_config.wall_radius);
+				state.play(pick_playout_move(state, moves, rng));
 			}
 
 			if (state.is_terminal())
@@ -205,6 +309,50 @@ namespace
 			if (distance_player1 < distance_player0)
 				return -1;
 			return 0;
+		}
+
+		move_id pick_playout_move(const game_state& state, const move_list& moves, std::mt19937& rng) const
+		{
+			if (random_below(rng, 100) < static_cast<uint32_t>(m_config.pawn_probability_percent))
+			{
+				std::array<move_id, 8> pawn_moves{};
+				int pawn_count = 0;
+				for (int i = 0; i < moves.count && pawn_count < static_cast<int>(pawn_moves.size()); ++i)
+				{
+					if (move_codec::is_pawn(moves.moves[i]))
+						pawn_moves[pawn_count++] = moves.moves[i];
+				}
+
+				if (pawn_count > 0)
+				{
+					if (!m_config.greedy_pawn_moves)
+						return pawn_moves[random_below(rng, static_cast<uint32_t>(pawn_count))];
+
+					const int player = state.get_current_player();
+					move_id best = pawn_moves[0];
+					int best_distance = std::numeric_limits<int>::max();
+					int ties = 0;
+					for (int i = 0; i < pawn_count; ++i)
+					{
+						game_state next = state;
+						next.play(pawn_moves[i]);
+						const int distance = next.distance_to_goal(player);
+						if (distance < best_distance)
+						{
+							best_distance = distance;
+							best = pawn_moves[i];
+							ties = 1;
+						}
+						else if (distance == best_distance && random_below(rng, static_cast<uint32_t>(++ties)) == 0)
+						{
+							best = pawn_moves[i];
+						}
+					}
+					return best;
+				}
+			}
+
+			return moves.moves[random_below(rng, static_cast<uint32_t>(moves.count))];
 		}
 
 		void backpropagate(const std::vector<node*>& path, int result_for_player0)
@@ -289,7 +437,14 @@ namespace
 mcts_player::mcts_player(mcts_config config)
 	: m_config(config)
 	, m_search_count(0)
-{}
+{
+	if (m_config.seed == 0)
+	{
+		std::random_device device;
+		m_config.seed = (static_cast<uint64_t>(device()) << 32)
+			^ static_cast<uint64_t>(clock_type::now().time_since_epoch().count());
+	}
+}
 
 move_id mcts_player::choose_move(const game_state& state, const search_limits& limits)
 {

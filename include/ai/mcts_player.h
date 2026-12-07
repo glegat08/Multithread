@@ -10,7 +10,11 @@ struct mcts_config
 	int max_playout_depth = 120;
 	int time_margin_milliseconds = 20;
 	bool virtual_loss = false;
-	uint64_t seed = 12345;
+	bool forward_pawn_moves_only = true;
+	int wall_radius = 2;
+	int pawn_probability_percent = 70;
+	bool greedy_pawn_moves = true;
+	uint64_t seed = 0;
 	bool log_stats = false;
 };
 

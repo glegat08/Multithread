@@ -5,14 +5,14 @@
 #include <sstream>
 #include <string>
 
-#include "ai/greedy_player.h"
+#include "ai/mcts_player.h"
 #include "app/referee_session.h"
 
 // helpers
 
 static std::string run_session(const std::string& input_text)
 {
-	greedy_player ai_player;
+	mcts_player ai_player;
 	referee_session session(ai_player);
 	std::istringstream input(input_text);
 	std::ostringstream output;
