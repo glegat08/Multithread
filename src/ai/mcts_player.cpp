@@ -6,12 +6,101 @@
 #include <chrono>
 #include <cstdlib>
 #include <cmath>
+#include <condition_variable>
+#include <functional>
 #include <iostream>
 #include <limits>
 #include <memory>
 #include <mutex>
 #include <random>
+#include <thread>
 #include <vector>
+
+class mcts_worker_pool
+{
+public:
+	explicit mcts_worker_pool(int thread_count)
+		: m_thread_count(thread_count)
+	{
+		for (int i = 0; i < thread_count - 1; ++i)
+			m_threads.emplace_back([this, i] { worker_main(i); });
+	}
+
+	~mcts_worker_pool()
+	{
+		{
+			std::scoped_lock lock(m_mutex);
+			m_shutdown = true;
+		}
+		m_work_cv.notify_all();
+
+		for (std::thread& thread : m_threads)
+			thread.join();
+	}
+
+	mcts_worker_pool(const mcts_worker_pool&) = delete;
+	mcts_worker_pool& operator=(const mcts_worker_pool&) = delete;
+
+	int thread_count() const
+	{
+		return m_thread_count;
+	}
+
+	void run(const std::function<void(int)>& job, std::atomic<bool>& stop)
+	{
+		const int caller_index = static_cast<int>(m_threads.size());
+		{
+			std::scoped_lock lock(m_mutex);
+			m_job = &job;
+			m_running = caller_index;
+			++m_generation;
+		}
+		m_work_cv.notify_all();
+
+		job(caller_index);
+		stop.store(true, std::memory_order_relaxed);
+
+		std::unique_lock lock(m_mutex);
+		m_done_cv.wait(lock, [this] { return m_running == 0; });
+		m_job = nullptr;
+	}
+
+private:
+	void worker_main(int index)
+	{
+		uint64_t seen_generation = 0;
+		while (true)
+		{
+			const std::function<void(int)>* job = nullptr;
+			{
+				std::unique_lock lock(m_mutex);
+				m_work_cv.wait(lock, [&] { return m_shutdown || m_generation != seen_generation; });
+				if (m_shutdown)
+					return;
+				seen_generation = m_generation;
+				job = m_job;
+			}
+
+			(*job)(index);
+
+			{
+				std::scoped_lock lock(m_mutex);
+				--m_running;
+				m_done_cv.notify_all();
+			}
+		}
+	}
+
+	int m_thread_count;
+	std::mutex m_mutex;
+	std::condition_variable m_work_cv;
+	std::condition_variable m_done_cv;
+	const std::function<void(int)>* m_job = nullptr;
+	uint64_t m_generation = 0;
+	int m_running = 0;
+	bool m_shutdown = false;
+	std::vector<std::thread> m_threads;
+};
 
 namespace
 {
@@ -142,6 +231,7 @@ namespace
 			, m_root_state(root_state)
 			, m_root(std::make_unique<node>(move_id{ 0 }, NO_PLAYER_ID))
 			, m_iterations(0)
+			, m_virtual_loss(config.virtual_loss)
 		{
 			m_root->terminal = root_state.is_terminal();
 			if (!m_root->terminal)
@@ -153,20 +243,31 @@ namespace
 			}
 		}
 
-		move_id run(int budget_milliseconds, uint64_t seed)
+		move_id run(int budget_milliseconds, uint64_t seed, mcts_worker_pool* pool, int thread_count)
 		{
 			const auto start = clock_type::now();
 			const int usable = std::max(1, budget_milliseconds - m_config.time_margin_milliseconds);
 			const auto deadline = start + std::chrono::milliseconds(usable);
 
+			m_virtual_loss = m_config.virtual_loss || thread_count > 1;
+
 			std::atomic<bool> stop{ false };
-			std::mt19937 rng(static_cast<std::mt19937::result_type>(seed));
-			m_iterations = run_worker(rng, deadline, stop);
+			const std::function<void(int)> job = [&](int index)
+				{
+					std::mt19937 rng(static_cast<std::mt19937::result_type>(seed + static_cast<uint64_t>(index)));
+					const uint64_t done = run_worker(rng, deadline, stop);
+					m_iterations.fetch_add(done, std::memory_order_relaxed);
+				};
+
+			if (pool != nullptr && thread_count > 1)
+				pool->run(job, stop);
+			else
+				job(0);
 
 			const move_id best = best_move();
 
 			if (m_config.log_stats)
-				print_stats(start);
+				print_stats(start, thread_count);
 
 			return best;
 		}
@@ -364,7 +465,7 @@ namespace
 				if (has_mover)
 					result = current->player_just_moved == 0 ? result_for_player0 : -result_for_player0;
 
-				if (m_config.virtual_loss)
+				if (m_virtual_loss)
 				{
 					if (has_mover)
 						current->wins.fetch_add(1 + result, std::memory_order_relaxed);
@@ -380,7 +481,7 @@ namespace
 
 		void apply_virtual_loss(node& target) const
 		{
-			if (!m_config.virtual_loss)
+			if (!m_virtual_loss)
 				return;
 			target.visits.fetch_add(1, std::memory_order_relaxed);
 			if (target.player_just_moved != NO_PLAYER_ID)
@@ -413,15 +514,17 @@ namespace
 			return moves.moves[0];
 		}
 
-		void print_stats(clock_type::time_point start) const
+		void print_stats(clock_type::time_point start, int thread_count) const
 		{
 			const double elapsed = std::chrono::duration<double, std::milli>(clock_type::now() - start).count();
 			const node* best = best_child();
 			const int best_visits = best ? best->visits.load() : 0;
 			const double win_rate = (best && best_visits > 0) ? static_cast<double>(best->wins.load()) / best_visits : 0.0;
 
-			std::cerr << "mcts: " << m_iterations << " iterations ("
-				<< static_cast<uint64_t>(m_iterations / std::max(1.0, elapsed) * 1000.0) << "/s), best "
+			const uint64_t iterations = m_iterations.load();
+
+			std::cerr << "mcts: " << thread_count << " threads, " << iterations << " iterations ("
+				<< static_cast<uint64_t>(iterations / std::max(1.0, elapsed) * 1000.0) << "/s), best "
 				<< (best ? move_codec::to_text(best->move) : std::string("none"))
 				<< " visits=" << best_visits << " w/n=" << win_rate
 				<< " in " << elapsed << " ms" << std::endl;
@@ -430,13 +533,15 @@ namespace
 		mcts_config m_config;
 		game_state m_root_state;
 		std::unique_ptr<node> m_root;
-		uint64_t m_iterations;
+		std::atomic<uint64_t> m_iterations;
+		bool m_virtual_loss;
 	};
 }
 
 mcts_player::mcts_player(mcts_config config)
 	: m_config(config)
 	, m_search_count(0)
+	, m_pool()
 {
 	if (m_config.seed == 0)
 	{
@@ -446,8 +551,17 @@ mcts_player::mcts_player(mcts_config config)
 	}
 }
 
+mcts_player::~mcts_player() = default;
+
 move_id mcts_player::choose_move(const game_state& state, const search_limits& limits)
 {
+	const int thread_count = std::max(1, limits.core_count);
+
+	if (thread_count == 1)
+		m_pool.reset();
+	else if (!m_pool || m_pool->thread_count() != thread_count)
+		m_pool = std::make_unique<mcts_worker_pool>(thread_count);
+
 	mcts_search search(m_config, state);
-	return search.run(limits.budget_milliseconds, m_config.seed + m_search_count++);
+	return search.run(limits.budget_milliseconds, m_config.seed + (m_search_count++ << 8), m_pool.get(), thread_count);
 }

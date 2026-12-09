@@ -14,5 +14,5 @@ set DEBUG_WALL=0
     --autoKill %AUTO_KILL% ^
 	--log %LOG% ^
 	--debugWall %DEBUG_WALL% ^
-	--player1 quoridor_ai
-	REM --player2 MyAI
+	--player1 quoridor_ai ^
+	--player2 quoridor_ai
