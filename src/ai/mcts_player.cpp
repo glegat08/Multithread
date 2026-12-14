@@ -1,5 +1,9 @@
 #include "ai/mcts_player.h"
 
+#include "rules/bits.h"
+#include "rules/move_rules.h"
+#include "rules/path_finder.h"
+
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -14,6 +18,7 @@
 #include <mutex>
 #include <random>
 #include <thread>
+#include <unordered_map>
 #include <vector>
 
 class mcts_worker_pool
@@ -150,9 +155,11 @@ namespace
 		return instance;
 	}
 
-	void filter_walls(const game_state& state, move_list& moves, int radius)
+	void filter_walls(const game_state& state, move_list& moves)
 	{
-		if (radius >= 9)
+		constexpr int radius = mcts_config::wall_radius;
+
+		if constexpr (radius >= 9)
 			return;
 
 		const coordinate_tables& coordinates = tables();
@@ -172,6 +179,59 @@ namespace
 				const int dy = std::abs(2 * coordinates.y[move] + 1 - 2 * pawn_y);
 				keep = dx <= 2 * radius && dy <= 2 * radius;
 			}
+			if (keep)
+				moves.moves[kept++] = move;
+		}
+		moves.count = kept;
+	}
+
+	void filter_useful_walls(const game_state& state, move_list& moves, bool check_gain)
+	{
+		if constexpr (!mcts_config::useful_walls_only)
+			return;
+
+		const board_state& board = state.get_board();
+		const int player = state.get_current_player();
+		const int opponent = 1 - player;
+
+		uint64_t on_path_horizontal = 0;
+		uint64_t on_path_vertical = 0;
+		distance_map distances;
+		path_finder::compute_distances(board, opponent, distances);
+		path_finder::collect_path_blockers(board, opponent, distances, on_path_horizontal, on_path_vertical);
+
+		int opponent_before = 0;
+		int own_before = 0;
+		if (check_gain)
+		{
+			opponent_before = path_finder::distance_to_goal(board, opponent);
+			own_before = path_finder::distance_to_goal(board, player);
+		}
+
+		int kept = 0;
+		for (int i = 0; i < moves.count; ++i)
+		{
+			const move_id move = moves.moves[i];
+			bool keep = move_codec::is_pawn(move);
+
+			if (!keep)
+			{
+				const uint64_t mask = move_codec::is_horizontal(move) ? on_path_horizontal : on_path_vertical;
+				keep = (mask & slot_bit(move_codec::slot_of(move))) != 0;
+			}
+
+			if (keep && check_gain && !move_codec::is_pawn(move))
+			{
+				if constexpr (mcts_config::wall_min_net_gain > 0)
+				{
+					game_state next = state;
+					next.play(move);
+					const int opponent_gain = next.distance_to_goal(opponent) - opponent_before;
+					const int own_loss = next.distance_to_goal(player) - own_before;
+					keep = opponent_gain > 0 && opponent_gain - own_loss >= mcts_config::wall_min_net_gain;
+				}
+			}
+
 			if (keep)
 				moves.moves[kept++] = move;
 		}
@@ -204,14 +264,20 @@ namespace
 		moves.count = kept;
 	}
 
+	struct node;
+
+	struct edge
+	{
+		move_id move;
+		node* target;
+	};
+
 	struct node
 	{
-		node(move_id node_move, int player)
-			: move(node_move)
-			, player_just_moved(player)
+		explicit node(int player)
+			: player_just_moved(player)
 		{}
 
-		const move_id move;
 		const int player_just_moved;
 		bool terminal = false;
 
@@ -220,36 +286,96 @@ namespace
 
 		std::mutex mutex;
 		move_list untried;
-		std::vector<std::unique_ptr<node>> children;
+		std::vector<edge> children;
 	};
+
+	class transposition_table
+	{
+	public:
+		node* find(uint64_t hash)
+		{
+			shard& target = shard_of(hash);
+			std::scoped_lock lock(target.mutex);
+			const auto it = target.nodes.find(hash);
+			return it == target.nodes.end() ? nullptr : it->second;
+		}
+
+		node* insert(uint64_t hash, std::unique_ptr<node> candidate)
+		{
+			shard& target = shard_of(hash);
+			std::scoped_lock lock(target.mutex);
+			const auto result = target.nodes.try_emplace(hash, candidate.get());
+			if (result.second)
+			{
+				target.owned.push_back(std::move(candidate));
+				m_size.fetch_add(1, std::memory_order_relaxed);
+			}
+			return result.first->second;
+		}
+
+		node* adopt(uint64_t hash, std::unique_ptr<node> unshared)
+		{
+			shard& target = shard_of(hash);
+			std::scoped_lock lock(target.mutex);
+			node* raw = unshared.get();
+			target.owned.push_back(std::move(unshared));
+			m_size.fetch_add(1, std::memory_order_relaxed);
+			return raw;
+		}
+
+		uint64_t size() const
+		{
+			return m_size.load(std::memory_order_relaxed);
+		}
+
+	private:
+		static constexpr size_t SHARD_COUNT = 64;
+
+		struct alignas(64) shard
+		{
+			std::mutex mutex;
+			std::unordered_map<uint64_t, node*> nodes;
+			std::vector<std::unique_ptr<node>> owned;
+		};
+
+		shard& shard_of(uint64_t hash)
+		{
+			return m_shards[(hash >> 32) % SHARD_COUNT];
+		}
+
+		std::array<shard, SHARD_COUNT> m_shards;
+		std::atomic<uint64_t> m_size{ 0 };
+	};
+
+	bool contains(const std::vector<node*>& path, const node* target)
+	{
+		return std::find(path.begin(), path.end(), target) != path.end();
+	}
 
 	class mcts_search
 	{
 	public:
-		mcts_search(const mcts_config& config, const game_state& root_state)
-			: m_config(config)
-			, m_root_state(root_state)
-			, m_root(std::make_unique<node>(move_id{ 0 }, NO_PLAYER_ID))
+		mcts_search(const game_state& root_state)
+			: m_root_state(root_state)
+			, m_root(nullptr)
 			, m_iterations(0)
-			, m_virtual_loss(config.virtual_loss)
+			, m_hits(0)
+			, m_virtual_loss(mcts_config::virtual_loss)
 		{
-			m_root->terminal = root_state.is_terminal();
-			if (!m_root->terminal)
-			{
-				root_state.generate_legal_moves(m_root->untried);
-				filter_walls(root_state, m_root->untried, m_config.wall_radius);
-				if (m_config.forward_pawn_moves_only)
-					filter_pawn_moves(root_state, m_root->untried);
-			}
+			const uint64_t hash = root_state.get_hash();
+			if constexpr (mcts_config::use_transposition_table)
+				m_root = m_table.insert(hash, build_node(root_state, NO_PLAYER_ID));
+			else
+				m_root = m_table.adopt(hash, build_node(root_state, NO_PLAYER_ID));
 		}
 
 		move_id run(int budget_milliseconds, uint64_t seed, mcts_worker_pool* pool, int thread_count)
 		{
 			const auto start = clock_type::now();
-			const int usable = std::max(1, budget_milliseconds - m_config.time_margin_milliseconds);
+			const int usable = std::max(1, budget_milliseconds - mcts_config::time_margin_milliseconds);
 			const auto deadline = start + std::chrono::milliseconds(usable);
 
-			m_virtual_loss = m_config.virtual_loss || thread_count > 1;
+			m_virtual_loss = mcts_config::virtual_loss || thread_count > 1;
 
 			std::atomic<bool> stop{ false };
 			const std::function<void(int)> job = [&](int index)
@@ -266,7 +392,7 @@ namespace
 
 			const move_id best = best_move();
 
-			if (m_config.log_stats)
+			if constexpr (mcts_config::log_stats)
 				print_stats(start, thread_count);
 
 			return best;
@@ -299,7 +425,7 @@ namespace
 
 		void descend(game_state& state, std::mt19937& rng, std::vector<node*>& path)
 		{
-			node* current = m_root.get();
+			node* current = m_root;
 			apply_virtual_loss(*current);
 			path.push_back(current);
 
@@ -307,24 +433,32 @@ namespace
 			{
 				node* next = nullptr;
 				bool expanded = false;
+				bool cycle = false;
 				{
 					std::scoped_lock lock(current->mutex);
 
-					if (current->terminal)
+					if (current->terminal || state.is_terminal())
 						return;
 
 					if (current->untried.count > 0)
 					{
-						next = expand(*current, state, rng);
+						next = expand(*current, state, rng, path);
 						expanded = true;
 					}
 					else
 					{
-						next = select_child(*current);
-						state.play(next->move);
+						const edge* chosen = select_child(*current);
+						state.play(chosen->move);
+						next = chosen->target;
+						cycle = contains(path, next);
 					}
-					apply_virtual_loss(*next);
+
+					if (!cycle)
+						apply_virtual_loss(*next);
 				}
+
+				if (cycle)
+					return;
 
 				path.push_back(next);
 				if (expanded)
@@ -333,7 +467,22 @@ namespace
 			}
 		}
 
-		node* expand(node& parent, game_state& state, std::mt19937& rng)
+		std::unique_ptr<node> build_node(const game_state& state, int mover) const
+		{
+			auto created = std::make_unique<node>(mover);
+			created->terminal = state.is_terminal();
+			if (!created->terminal)
+			{
+				state.generate_legal_moves(created->untried);
+				filter_walls(state, created->untried);
+				filter_useful_walls(state, created->untried, true);
+				if constexpr (mcts_config::forward_pawn_moves_only)
+					filter_pawn_moves(state, created->untried);
+			}
+			return created;
+		}
+
+		node* expand(node& parent, game_state& state, std::mt19937& rng, const std::vector<node*>& path)
 		{
 			const uint32_t index = random_below(rng, static_cast<uint32_t>(parent.untried.count));
 			const move_id move = parent.untried.moves[index];
@@ -342,42 +491,49 @@ namespace
 
 			const int mover = state.get_current_player();
 			state.play(move);
+			const uint64_t hash = state.get_hash();
 
-			auto child = std::make_unique<node>(move, mover);
-			child->terminal = state.is_terminal();
-			if (!child->terminal)
+			node* child = nullptr;
+			if constexpr (mcts_config::use_transposition_table)
 			{
-				state.generate_legal_moves(child->untried);
-				filter_walls(state, child->untried, m_config.wall_radius);
-				if (m_config.forward_pawn_moves_only)
-					filter_pawn_moves(state, child->untried);
+				child = m_table.find(hash);
+				if (child == nullptr)
+					child = m_table.insert(hash, build_node(state, mover));
+				else
+					m_hits.fetch_add(1, std::memory_order_relaxed);
+
+				if (child->player_just_moved != mover || contains(path, child))
+					child = m_table.adopt(hash, build_node(state, mover));
+			}
+			else
+			{
+				child = m_table.adopt(hash, build_node(state, mover));
 			}
 
-			node* raw = child.get();
-			parent.children.push_back(std::move(child));
-			return raw;
+			parent.children.push_back(edge{ move, child });
+			return child;
 		}
 
-		node* select_child(node& parent) const
+		const edge* select_child(node& parent) const
 		{
 			const int parent_visits = std::max(1, parent.visits.load(std::memory_order_relaxed));
 			const double log_parent = std::log(static_cast<double>(parent_visits));
 
-			node* best = nullptr;
+			const edge* best = nullptr;
 			double best_score = -std::numeric_limits<double>::infinity();
-			for (auto& child : parent.children)
+			for (const edge& candidate : parent.children)
 			{
-				const int visits = child->visits.load(std::memory_order_relaxed);
+				const int visits = candidate.target->visits.load(std::memory_order_relaxed);
 				if (visits <= 0)
-					return child.get();
+					return &candidate;
 
-				const int wins = child->wins.load(std::memory_order_relaxed);
+				const int wins = candidate.target->wins.load(std::memory_order_relaxed);
 				const double score = static_cast<double>(wins) / visits
-					+ m_config.exploration * std::sqrt(log_parent / visits);
+					+ mcts_config::exploration * std::sqrt(log_parent / visits);
 				if (score > best_score)
 				{
 					best_score = score;
-					best = child.get();
+					best = &candidate;
 				}
 			}
 			return best;
@@ -385,13 +541,8 @@ namespace
 
 		int playout(game_state& state, std::mt19937& rng) const
 		{
-			move_list moves;
-			for (int depth = 0; depth < m_config.max_playout_depth && !state.is_terminal(); ++depth)
-			{
-				state.generate_legal_moves(moves);
-				filter_walls(state, moves, m_config.wall_radius);
-				state.play(pick_playout_move(state, moves, rng));
-			}
+			for (int depth = 0; depth < mcts_config::max_playout_depth && !state.is_terminal(); ++depth)
+				state.play(pick_playout_move(state, rng));
 
 			if (state.is_terminal())
 			{
@@ -412,48 +563,68 @@ namespace
 			return 0;
 		}
 
-		move_id pick_playout_move(const game_state& state, const move_list& moves, std::mt19937& rng) const
+		move_id pick_playout_move(const game_state& state, std::mt19937& rng) const
 		{
-			if (random_below(rng, 100) < static_cast<uint32_t>(m_config.pawn_probability_percent))
+			const int player = state.get_current_player();
+			const bool can_place_wall = state.get_board().walls_left[player] > 0;
+
+			if (can_place_wall && random_below(rng, 100) >= static_cast<uint32_t>(mcts_config::pawn_probability_percent))
 			{
-				std::array<move_id, 8> pawn_moves{};
-				int pawn_count = 0;
-				for (int i = 0; i < moves.count && pawn_count < static_cast<int>(pawn_moves.size()); ++i)
+				move_list moves;
+				state.generate_legal_moves(moves);
+				filter_walls(state, moves);
+				filter_useful_walls(state, moves, false);
+
+				std::array<move_id, MAX_LEGAL_MOVES> walls{};
+				int wall_count = 0;
+				for (int i = 0; i < moves.count; ++i)
 				{
-					if (move_codec::is_pawn(moves.moves[i]))
-						pawn_moves[pawn_count++] = moves.moves[i];
+					if (!move_codec::is_pawn(moves.moves[i]))
+						walls[wall_count++] = moves.moves[i];
 				}
 
-				if (pawn_count > 0)
-				{
-					if (!m_config.greedy_pawn_moves)
-						return pawn_moves[random_below(rng, static_cast<uint32_t>(pawn_count))];
-
-					const int player = state.get_current_player();
-					move_id best = pawn_moves[0];
-					int best_distance = std::numeric_limits<int>::max();
-					int ties = 0;
-					for (int i = 0; i < pawn_count; ++i)
-					{
-						game_state next = state;
-						next.play(pawn_moves[i]);
-						const int distance = next.distance_to_goal(player);
-						if (distance < best_distance)
-						{
-							best_distance = distance;
-							best = pawn_moves[i];
-							ties = 1;
-						}
-						else if (distance == best_distance && random_below(rng, static_cast<uint32_t>(++ties)) == 0)
-						{
-							best = pawn_moves[i];
-						}
-					}
-					return best;
-				}
+				if (wall_count > 0)
+					return walls[random_below(rng, static_cast<uint32_t>(wall_count))];
 			}
 
-			return moves.moves[random_below(rng, static_cast<uint32_t>(moves.count))];
+			return pick_pawn_move(state, rng);
+		}
+
+		move_id pick_pawn_move(const game_state& state, std::mt19937& rng) const
+		{
+			move_list pawn_moves;
+			move_rules::add_pawn_moves(state.get_board(), pawn_moves);
+
+			if (pawn_moves.count == 0)
+			{
+				state.generate_legal_moves(pawn_moves);
+				return pawn_moves.moves[0];
+			}
+
+			if constexpr (!mcts_config::greedy_pawn_moves)
+				return pawn_moves.moves[random_below(rng, static_cast<uint32_t>(pawn_moves.count))];
+
+			const int player = state.get_current_player();
+			move_id best = pawn_moves.moves[0];
+			int best_distance = std::numeric_limits<int>::max();
+			int ties = 0;
+			for (int i = 0; i < pawn_moves.count; ++i)
+			{
+				game_state next = state;
+				next.play(pawn_moves.moves[i]);
+				const int distance = next.distance_to_goal(player);
+				if (distance < best_distance)
+				{
+					best_distance = distance;
+					best = pawn_moves.moves[i];
+					ties = 1;
+				}
+				else if (distance == best_distance && random_below(rng, static_cast<uint32_t>(++ties)) == 0)
+				{
+					best = pawn_moves.moves[i];
+				}
+			}
+			return best;
 		}
 
 		void backpropagate(const std::vector<node*>& path, int result_for_player0)
@@ -488,17 +659,17 @@ namespace
 				target.wins.fetch_sub(1, std::memory_order_relaxed);
 		}
 
-		const node* best_child() const
+		const edge* best_child() const
 		{
-			const node* best = nullptr;
+			const edge* best = nullptr;
 			int best_visits = -1;
-			for (const auto& child : m_root->children)
+			for (const edge& candidate : m_root->children)
 			{
-				const int visits = child->visits.load();
+				const int visits = candidate.target->visits.load();
 				if (visits > best_visits)
 				{
 					best_visits = visits;
-					best = child.get();
+					best = &candidate;
 				}
 			}
 			return best;
@@ -506,7 +677,7 @@ namespace
 
 		move_id best_move() const
 		{
-			if (const node* best = best_child())
+			if (const edge* best = best_child())
 				return best->move;
 
 			move_list moves;
@@ -517,38 +688,45 @@ namespace
 		void print_stats(clock_type::time_point start, int thread_count) const
 		{
 			const double elapsed = std::chrono::duration<double, std::milli>(clock_type::now() - start).count();
-			const node* best = best_child();
-			const int best_visits = best ? best->visits.load() : 0;
-			const double win_rate = (best && best_visits > 0) ? static_cast<double>(best->wins.load()) / best_visits : 0.0;
+			const edge* best = best_child();
+			const int best_visits = best ? best->target->visits.load() : 0;
+			const double win_rate = (best && best_visits > 0) ? static_cast<double>(best->target->wins.load()) / best_visits : 0.0;
 
 			const uint64_t iterations = m_iterations.load();
+
+			int wall_children = 0;
+			for (const edge& candidate : m_root->children)
+			{
+				if (!move_codec::is_pawn(candidate.move))
+					++wall_children;
+			}
 
 			std::cerr << "mcts: " << thread_count << " threads, " << iterations << " iterations ("
 				<< static_cast<uint64_t>(iterations / std::max(1.0, elapsed) * 1000.0) << "/s), best "
 				<< (best ? move_codec::to_text(best->move) : std::string("none"))
 				<< " visits=" << best_visits << " w/n=" << win_rate
-				<< " in " << elapsed << " ms" << std::endl;
+				<< " root " << m_root->children.size() << " children (" << wall_children << " walls)"
+				<< " in " << elapsed << " ms, tt " << m_table.size() << " nodes "
+				<< m_hits.load() << " hits" << std::endl;
 		}
 
-		mcts_config m_config;
 		game_state m_root_state;
-		std::unique_ptr<node> m_root;
+		transposition_table m_table;
+		node* m_root;
 		std::atomic<uint64_t> m_iterations;
+		std::atomic<uint64_t> m_hits;
 		bool m_virtual_loss;
 	};
 }
 
-mcts_player::mcts_player(mcts_config config)
-	: m_config(config)
+mcts_player::mcts_player()
+	: m_seed(0)
 	, m_search_count(0)
 	, m_pool()
 {
-	if (m_config.seed == 0)
-	{
-		std::random_device device;
-		m_config.seed = (static_cast<uint64_t>(device()) << 32)
-			^ static_cast<uint64_t>(clock_type::now().time_since_epoch().count());
-	}
+	std::random_device device;
+	m_seed = (static_cast<uint64_t>(device()) << 32)
+		^ static_cast<uint64_t>(clock_type::now().time_since_epoch().count());
 }
 
 mcts_player::~mcts_player() = default;
@@ -562,6 +740,6 @@ move_id mcts_player::choose_move(const game_state& state, const search_limits& l
 	else if (!m_pool || m_pool->thread_count() != thread_count)
 		m_pool = std::make_unique<mcts_worker_pool>(thread_count);
 
-	mcts_search search(m_config, state);
-	return search.run(limits.budget_milliseconds, m_config.seed + (m_search_count++ << 8), m_pool.get(), thread_count);
+	mcts_search search(state);
+	return search.run(limits.budget_milliseconds, m_seed + (m_search_count++ << 8), m_pool.get(), thread_count);
 }
