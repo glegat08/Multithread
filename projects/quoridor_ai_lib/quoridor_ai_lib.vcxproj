@@ -71,10 +71,20 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\..\src\ai\greedy_player.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_heuristics.cpp" />
     <ClCompile Include="..\..\src\ai\mcts_player.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_search.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_transposition_table.cpp" />
+    <ClCompile Include="..\..\src\ai\mcts_worker_pool.cpp" />
     <ClCompile Include="..\..\src\app\referee_session.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\include\ai\mcts_config.h" />
+    <ClInclude Include="..\..\include\ai\mcts_heuristics.h" />
+    <ClInclude Include="..\..\include\ai\mcts_node.h" />
+    <ClInclude Include="..\..\include\ai\mcts_search.h" />
+    <ClInclude Include="..\..\include\ai\mcts_transposition_table.h" />
+    <ClInclude Include="..\..\include\ai\mcts_worker_pool.h" />
     <ClInclude Include="..\..\include\ai\search_limits.h" />
     <ClInclude Include="..\..\include\ai\player.h" />
     <ClInclude Include="..\..\include\ai\greedy_player.h" />
