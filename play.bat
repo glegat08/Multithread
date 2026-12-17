@@ -29,4 +29,4 @@ if not exist AuMoinsCaMarche.exe (
 	--log %LOG% ^
 	--debugWall %DEBUG_WALL% ^
 	--player1 AuMoinsCaMarche ^
-	--player2 AuMoinsCaMarche
+	--player2 Clauridor
