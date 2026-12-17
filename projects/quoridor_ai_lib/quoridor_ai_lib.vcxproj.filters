@@ -21,9 +21,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\src\ai\greedy_player.cpp">
-      <Filter>src\ai</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\ai\mcts_player.cpp">
       <Filter>src\ai</Filter>
     </ClCompile>
@@ -36,9 +33,6 @@
       <Filter>include\ai</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\ai\player.h">
-      <Filter>include\ai</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\ai\greedy_player.h">
       <Filter>include\ai</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\ai\mcts_player.h">

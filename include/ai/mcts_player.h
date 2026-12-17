@@ -11,7 +11,7 @@ struct mcts_config
 {
 	static constexpr double exploration = 1.41421356237;
 	static constexpr int max_playout_depth = 120;
-	static constexpr int time_margin_milliseconds = 20;
+	static constexpr int time_margin_milliseconds = 150;
 	static constexpr bool virtual_loss = false;
 	static constexpr bool forward_pawn_moves_only = true;
 	static constexpr int wall_radius = 9;
