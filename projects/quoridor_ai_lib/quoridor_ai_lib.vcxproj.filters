@@ -21,14 +21,23 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\src\ai\greedy_player.cpp">
-      <Filter>src\ai</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\ai\mcts_player.cpp">
       <Filter>src\ai</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\app\referee_session.cpp">
       <Filter>src\app</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ai\mcts_search.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ai\mcts_transposition_table.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ai\mcts_worker_pool.cpp">
+      <Filter>src\ai</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\ai\mcts_heuristics.cpp">
+      <Filter>src\ai</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -38,14 +47,29 @@
     <ClInclude Include="..\..\include\ai\player.h">
       <Filter>include\ai</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\ai\greedy_player.h">
-      <Filter>include\ai</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\include\ai\mcts_player.h">
       <Filter>include\ai</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\app\referee_session.h">
       <Filter>include\app</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_config.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_heuristics.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_node.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_search.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_worker_pool.h">
+      <Filter>include\ai</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\ai\mcts_transposition_table.h">
+      <Filter>include\ai</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
